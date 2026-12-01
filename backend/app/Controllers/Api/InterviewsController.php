@@ -105,4 +105,166 @@ class InterviewsController extends BaseController
             ]);
     }
 
+    public function show($id)
+    {
+        // Retrieve the authenticated user.
+        $user = auth()->user();
+
+        // Find the requested interview.
+        $interviewModel = new InterviewModel();
+        $interview = $interviewModel->find($id);
+
+        if ($interview === null) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Interview not found.',
+                ]);
+        }
+
+        // Verify that the interview belongs to the authenticated user.
+        $applicationModel = new JobApplicationModel();
+
+        $application = $applicationModel
+            ->where('user_id', $user->id)
+            ->find($interview['application_id']);
+
+        if ($application === null) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Interview not found.',
+                ]);
+        }
+
+        // Return the verified interview.
+        return $this->response->setJSON([
+            'status'    => 'success',
+            'interview' => $interview,
+        ]);
+    }
+
+
+    public function update($id)
+    {
+        // Retrieve the authenticated user.
+        $user = auth()->user();
+
+        // Find the requested interview.
+        $interviewModel = new InterviewModel();
+        $interview = $interviewModel->find($id);
+
+        if ($interview === null) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Interview not found.',
+                ]);
+        }
+
+        // Verify ownership through the parent application.
+        $applicationModel = new JobApplicationModel();
+
+        $application = $applicationModel
+            ->where('user_id', $user->id)
+            ->find($interview['application_id']);
+
+        if ($application === null) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Interview not found.',
+                ]);
+        }
+
+        // Read the updated interview details.
+        $data = $this->request->getJSON(true) ?? [];
+
+        // Prevent changes to protected fields.
+        unset($data['id'], $data['application_id'], $data['created_at']);
+
+        if ($data === []) {
+            return $this->response
+                ->setStatusCode(422)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'No interview details were provided.',
+                ]);
+        }
+
+        // Update the interview and apply model validation.
+        if (! $interviewModel->update($id, $data)) {
+            return $this->response
+                ->setStatusCode(422)
+                ->setJSON([
+                    'status' => 'error',
+                    'errors' => $interviewModel->errors(),
+                ]);
+        }
+
+        // Retrieve the updated interview.
+        $updatedInterview = $interviewModel->find($id);
+
+        return $this->response->setJSON([
+            'status'    => 'success',
+            'message'   => 'Interview updated successfully.',
+            'interview' => $updatedInterview,
+        ]);
+    }
+
+    public function delete($id)
+    {
+        // Retrieve the authenticated user.
+        $user = auth()->user();
+
+        // Find the requested interview.
+        $interviewModel = new InterviewModel();
+        $interview = $interviewModel->find($id);
+
+        if ($interview === null) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Interview not found.',
+                ]);
+        }
+
+        // Verify ownership through the parent application.
+        $applicationModel = new JobApplicationModel();
+
+        $application = $applicationModel
+            ->where('user_id', $user->id)
+            ->find($interview['application_id']);
+
+        if ($application === null) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Interview not found.',
+                ]);
+        }
+
+        // Delete the verified interview.
+        if (! $interviewModel->delete($id)) {
+            return $this->response
+                ->setStatusCode(500)
+                ->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Unable to delete the interview.',
+                ]);
+        }
+
+        return $this->response->setJSON([
+            'status'  => 'success',
+            'message' => 'Interview deleted successfully.',
+        ]);
+    }
+
+
 }

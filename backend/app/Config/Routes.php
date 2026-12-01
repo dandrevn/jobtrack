@@ -15,6 +15,9 @@ service('auth')->routes($routes);
 // Group all JobTrack API endpoints under /api.
 $routes->group('api', static function ($routes) {
 
+    // Public health-check endpoint.
+    $routes->get('health', 'Api\HealthController::index');
+    
     // Public routes: users don't need an access token.
     $routes->post('register', 'Api\AuthController::register');
     $routes->post('login', 'Api\AuthController::login');
